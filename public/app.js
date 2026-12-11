@@ -9,6 +9,17 @@ const COLORI = ['#6b2238', '#c22f52', '#f0649a', '#8b2aa0', '#2c58bd', '#0a7a80'
 const FACCINE = ['❤️', '😘', '😍', '🥰', '😊', '😂', '🤪', '😎', '🥺', '😴', '🤗', '💋', '🌹', '🌸', '🌻', '🐻', '🐱', '🐶', '🦋', '⭐', '🌙', '🌈', '🍕', '🎈', '✨', '💍'];
 const SPESSORI = { Fine: 3, Media: 6, Grossa: 12 };
 
+const ICONE = {
+  menu: '<path d="M4 8h16M4 15h10"/>', piu: '<path d="M12 5v14M5 12h14"/>', avanti: '<path d="m9 5 7 7-7 7"/>', indietro: '<path d="m15 5-7 7 7 7"/>', chiudi: '<path d="M6 6l12 12M18 6 6 18"/>',
+  busta: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>', invia: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>', campana: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/>', aiuto: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.1"/>',
+  testo: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', foglio: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>', penna: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>', faccine: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.500 2.500 4 2.500 4-2.500 4-2.500M9 9.500v.1M15 9.500v.1"/>', gomma: '<path d="m4 15 9-10 7 6-8 9H8zM9 9.500l7 6"/>', annulla: '<path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/>', rivedi: '<path d="M8 5l11 7-11 7z"/>', salta: '<path d="M5 5l9 7-9 7zM18 5v14"/>',
+};
+function ico(nome) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONE[nome]}</svg>`;
+  return t.content.firstChild;
+}
+
 let stato = null;
 let vista = 'casa';
 let fermaAnimazione = null;
@@ -93,47 +104,95 @@ function creaFoglio(dati, contenuto) {
 // ---------- casa ----------
 async function aggiorna() { stato = await chiedi('GET', '/api/stato'); }
 async function casa() {
-  try { await aggiorna(); } catch (e) { return e.stato === 401 ? senzaInvito() : mostra('errore', el('h1', {}, 'Non riesco a collegarmi'), el('button', { class: 'primario', onclick: casa }, 'Riprova')); }
+  try { await aggiorna(); } catch (e) { return e.stato === 401 ? senzaInvito() : mostra('errore', el('div', { class: 'pagina' }, el('h1', {}, 'Non riesco a collegarmi'), el('br'), el('button', { class: 'primario', onclick: casa }, 'Riprova'))); }
   disegnaCasa();
 }
 function disegnaCasa() {
   const ricevute = stato.lettere.filter((l) => !l.mia);
   const inviate = stato.lettere.filter((l) => l.mia);
   const chiuse = ricevute.filter((l) => !l.aperta).length;
-  const titolo = chiuse === 1 ? `${stato.altro} ti ha scritto una lettera` : chiuse ? `${chiuse} lettere di ${stato.altro} ti aspettano` : `Ciao ${stato.io}`;
+  const daLeggere = ricevute.some((l) => l.aperta && !l.letta);
+  const sotto = chiuse === 1 ? `${stato.altro} ti ha scritto: avvicina il portachiavi per leggere.`
+    : chiuse ? `${chiuse} lettere ti aspettano: avvicina il portachiavi.` : daLeggere ? `Hai ancora qualcosa da leggere di ${stato.altro}.` : 'Nessuna lettera da aprire, per ora.';
   mostra('casa',
-    el('h1', {}, titolo),
-    chiuse ? el('p', { class: 'nota' }, 'Avvicina il portachiavi al telefono per aprire.') : null,
-    el('button', { class: 'primario largo', onclick: componi }, `Scrivi a ${stato.altro}`),
-    riquadroNotifiche(),
-    el('h2', {}, 'Per te'),
-    ricevute.length ? el('div', { class: 'buste' }, ...ricevute.map(busta)) : el('p', { class: 'nota' }, `Qui arriveranno le lettere di ${stato.altro}.`),
-    ...(inviate.length ? [el('h2', {}, 'Scritte da te'), el('div', { class: 'buste' }, ...inviate.map(busta))] : []),
-  );
+    el('div', { class: 'testa' },
+      el('div', { class: 'barra' }, el('button', { class: 'tondo nudo', 'aria-label': 'Menu', onclick: apriMenu }, ico('menu'))),
+      el('h1', {}, `Ciao ${stato.io}`),
+      el('p', { class: 'nota' }, sotto),
+      el('button', { class: 'pillola', onclick: componi },
+        el('span', { class: 'facce', 'aria-hidden': 'true' }, faccia(stato.io), faccia(stato.altro)),
+        `Scrivi a ${stato.altro}`,
+        el('span', { class: 'piu' }, ico('piu'))),
+      riquadroNotifiche()),
+    el('div', { class: 'foglietto' },
+      ...sezione('Per te', ricevute, `Qui arriveranno le lettere di ${stato.altro}.`),
+      ...sezione('Scritte da te', inviate, 'La tua prima lettera apparirà qui.')));
 }
-function busta(l) {
+const faccia = (nome) => el('span', { class: 'faccia' }, nome[0]);
+function sezione(titolo, lettere, vuoto) {
+  return [
+    el('div', { class: 'titolo' }, el('h2', {}, titolo),
+      lettere.length ? el('button', { 'aria-label': `Vedi tutte: ${titolo}`, onclick: () => tutte(titolo, lettere) }, ico('avanti')) : null),
+    el('div', { class: 'striscia' }, ...(lettere.length ? lettere.slice(0, 8).map(scheda) : [el('div', { class: 'carta vuota' }, vuoto)])),
+  ];
+}
+function tutte(titolo, lettere, vuoto = 'Ancora nessuna lettera.') {
+  entra();
+  mostra('tutte',
+    el('div', { class: 'testa' }, el('div', { class: 'barra' }, tastoIndietro()), el('h1', {}, titolo)),
+    el('div', { class: 'foglietto' }, el('div', { class: 'griglia' }, ...(lettere.length ? lettere.map(scheda) : [el('p', { class: 'nota' }, vuoto)]))));
+}
+const tastoIndietro = () => el('button', { class: 'tondo', 'aria-label': 'Indietro', onclick: indietro }, ico('indietro'));
+function scheda(l) {
   const chiusa = !l.mia && !l.aperta;
-  const segno = l.mia ? (l.letta ? 'Letta' : 'Non letta') : chiusa ? 'Chiusa' : l.letta ? '' : 'Da leggere';
-  return el('button', { class: 'busta' + (chiusa || (l.mia && !l.letta) ? '' : ' aperta'), 'aria-label': `Lettera del ${quando(l.data)} ${segno}`,
-    onclick: () => chiusa ? avvisa('È sigillata: serve il portachiavi.') : l.mia || l.letta ? leggi(l.id) : ceralacca([l.id]) },
-    el('span', { class: 'cera' }, '♥'),
-    el('span', { class: 'quando' }, el('span', {}, quando(l.data)), el('b', {}, segno)));
+  const daAprire = !l.mia && l.aperta && !l.letta;
+  const segno = l.mia ? (l.letta ? 'Letta' : 'Non ancora letta') : chiusa ? 'Sigillata' : daAprire ? 'Da leggere' : 'Letta';
+  const aspetto = chiusa || daAprire ? 'sigillata' : `c-${CARTE[l.carta] ? l.carta : 'antica'}`;
+  return el('button', { class: 'carta ' + aspetto,
+    onclick: () => chiusa ? avvisa('È sigillata: serve il portachiavi.') : daAprire ? ceralacca([l.id]) : leggi(l.id) },
+    el('span', { class: 'cera', 'aria-hidden': 'true' }, '♥'),
+    el('span', { class: 'etichetta' }, el('b', {}, segno), quando(l.data)));
+}
+function apriMenu() {
+  const m = document.getElementById('menu');
+  const voce = (icona, testo, fai) => el('button', { class: 'voce', onclick: () => { m.close(); fai(); } }, ico(icona), testo);
+  m.replaceChildren(
+    el('button', { class: 'chiudi', 'aria-label': 'Chiudi', onclick: () => m.close() }, ico('chiudi')),
+    el('div', { class: 'chi' }, faccia(stato.io), `Ciao ${stato.io}`),
+    voce('penna', `Scrivi a ${stato.altro}`, componi),
+    voce('busta', 'Lettere per te', () => tutte('Per te', stato.lettere.filter((l) => !l.mia))),
+    voce('invia', 'Scritte da te', () => tutte('Scritte da te', stato.lettere.filter((l) => l.mia))),
+    voce('campana', 'Notifiche', attivaNotifiche),
+    voce('aiuto', 'Come funziona', aiuto));
+  m.onclick = (e) => { if (e.target === m) m.close(); };
+  m.showModal();
+}
+function aiuto() {
+  const d = document.getElementById('dialogo');
+  d.replaceChildren(el('h2', {}, 'Come funziona'),
+    el('p', {}, `Quando ${stato.altro} ti scrive, ricevi una notifica. La lettera resta sigillata finché non avvicini il tuo portachiavi al telefono. Dopo puoi rileggerla quando vuoi.`),
+    el('div', { class: 'barra' }, el('span'), el('button', { class: 'primario', onclick: () => d.close() }, 'Ho capito')));
+  d.showModal();
 }
 function senzaInvito() {
-  mostra('errore', el('h1', {}, 'Questa app è solo per due persone'), el('p', { class: 'nota' }, 'Apri prima il tuo link di invito su questo telefono, poi torna qui.'));
+  mostra('errore', el('div', { class: 'pagina' }, el('h1', {}, 'Questa app è solo per due persone'), el('p', { class: 'nota' }, 'Apri prima il tuo link di invito su questo telefono, poi torna qui.')));
 }
 
 // ---------- notifiche ----------
+const puoNotificare = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function riquadroNotifiche() {
-  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) || Notification.permission === 'granted') return null;
-  if (Notification.permission === 'denied') return el('div', { class: 'riquadro' }, 'Le notifiche sono bloccate. Puoi riattivarle dalle impostazioni di questo sito in Chrome.');
-  return el('div', { class: 'riquadro' },
-    el('p', {}, `Vuoi sapere subito quando ${stato.altro} ti scrive?`),
-    el('button', { class: 'secondario', onclick: async () => {
-      try { if (await Notification.requestPermission() === 'granted') { await iscrivi(); avvisa('Notifiche attive.'); } }
-      catch { avvisa('Non sono riuscita ad attivare le notifiche. Riprova.'); }
-      casa();
-    } }, 'Attiva le notifiche'));
+  if (!puoNotificare() || Notification.permission !== 'default') return null;
+  return el('button', { class: 'avvisi', role: 'switch', 'aria-checked': 'false', onclick: attivaNotifiche },
+    `Avvisami quando ${stato.altro} mi scrive`, el('span', { class: 'levetta' }));
+}
+async function attivaNotifiche() {
+  if (!puoNotificare()) return avvisa('Qui le notifiche non sono disponibili.');
+  if (Notification.permission === 'denied') return avvisa('Sono bloccate: riattivale dalle impostazioni di Chrome.');
+  try {
+    if (await Notification.requestPermission() !== 'granted') return;
+    await iscrivi(); avvisa('Notifiche attive.');
+    if (vista === 'casa') disegnaCasa();
+  } catch { avvisa('Non sono riuscito ad attivarle. Riprova.'); }
 }
 async function iscrivi() {
   const reg = await navigator.serviceWorker.ready;
@@ -199,7 +258,7 @@ function componi() {
   svg.addEventListener('pointercancel', () => { nodo?.remove(); corrente = nodo = null; gomma = false; salva(); });
 
   // pannello strumenti
-  const pannello = el('div'); const schede = el('div', { class: 'schede', role: 'tablist' });
+  const pannello = el('div'); const schede = el('div', { class: 'fila capsule' });
   const fila = (...b) => el('div', { class: 'fila' }, ...b);
   function scelte(opzioni, attuale, scegli, crea) {
     const f = fila();
@@ -213,26 +272,26 @@ function componi() {
   const colori = (attuale, scegli) => scelte(COLORI, attuale, scegli, (c) => { const b = el('button', { class: 'colore', 'aria-label': 'Colore ' + c }); b.style.background = c; return b; });
   const applica = () => { vesti(); cresci(); salva(); };
   const SCHEDE = {
-    Scrivi: () => [
+    Testo: () => [
       scelte(Object.keys(FONT), d.font, (f) => { d.font = f; applica(); }, (f) => { const b = el('button', { class: 'carattere' }, FONT[f]); b.style.fontFamily = f; return b; }),
       colori(d.colore || CARTE[d.carta], (c) => { d.colore = c; applica(); }),
     ],
     Carta: () => [scelte(Object.keys(CARTE), d.carta, (c) => { d.carta = c; d.colore = ''; applica(); }, (c) => el('button', { class: `campione c-${c}`, 'aria-label': NOMI_CARTE[c], title: NOMI_CARTE[c] }))],
-    Disegna: () => {
-      const extra = el('div');
-      const mostraExtra = () => extra.replaceChildren(...(p.attrezzo === 'penna' ? [colori(p.colore, (c) => { p.colore = c; })]
-        : p.attrezzo === 'faccine' ? [scelte(FACCINE, p.faccina, (f) => { p.faccina = f; }, (f) => el('button', { class: 'faccina' }, f))] : []));
-      mostraExtra();
-      const attrezzi = scelte(['penna', 'faccine', 'gomma'], p.attrezzo, (a) => { p.attrezzo = a; mostraExtra(); }, (a) => el('button', { class: 'carattere' }, { penna: 'Penna', faccine: 'Faccine', gomma: 'Gomma' }[a]));
-      const misure = scelte(Object.keys(SPESSORI), Object.keys(SPESSORI).find((k) => SPESSORI[k] === p.spessore), (k) => { p.spessore = SPESSORI[k]; }, (k) => el('button', {}, k));
-      misure.append(el('button', { onclick: () => { d.segni.pop(); ridisegna(); salva(); } }, 'Annulla'));
-      return [attrezzi, extra, misure];
-    },
+    Penna: () => [colori(p.colore, (c) => { p.colore = c; }), misure()],
+    Faccine: () => [scelte(FACCINE, p.faccina, (f) => { p.faccina = f; }, (f) => el('button', { class: 'faccina' }, f)), misure()],
+    Gomma: () => [el('p', { class: 'nota centro' }, 'Passa il dito su un disegno per cancellarlo.')],
   };
+  function misure() {
+    return scelte(Object.keys(SPESSORI), Object.keys(SPESSORI).find((k) => SPESSORI[k] === p.spessore), (k) => { p.spessore = SPESSORI[k]; }, (k) => el('button', { class: 'carattere' }, k));
+  }
+  const ICONA_SCHEDA = { Testo: 'testo', Carta: 'foglio', Penna: 'penna', Faccine: 'faccine', Gomma: 'gomma' };
   function apriScheda(nome) {
-    foglio.classList.toggle('disegna', nome === 'Disegna');
-    if (nome === 'Disegna') area.blur();
-    schede.replaceChildren(...Object.keys(SCHEDE).map((s) => el('button', { role: 'tab', 'aria-selected': String(s === nome), onclick: () => apriScheda(s) }, s)));
+    const disegna = nome !== 'Testo' && nome !== 'Carta';
+    foglio.classList.toggle('disegna', disegna);
+    if (disegna) { p.attrezzo = nome.toLowerCase(); area.blur(); }
+    schede.replaceChildren(
+      ...Object.keys(SCHEDE).map((s) => el('button', { class: 'capsula', 'aria-pressed': String(s === nome), onclick: () => apriScheda(s) }, el('i', {}, ico(ICONA_SCHEDA[s])), s)),
+      el('button', { class: 'capsula', onclick: () => { d.segni.pop(); ridisegna(); salva(); } }, el('i', {}, ico('annulla')), 'Annulla'));
     pannello.replaceChildren(...SCHEDE[nome]());
   }
 
@@ -252,21 +311,24 @@ function componi() {
   }
 
   mostra('scrivi',
-    el('div', { class: 'barra' }, el('button', { onclick: indietro }, '← Indietro'), el('button', { class: 'primario', onclick: invia }, 'Sigilla e invia')),
-    cornice, el('div', { class: 'strumenti' }, schede, pannello));
-  apriScheda('Scrivi'); ridisegna(); cresci();
+    el('div', { class: 'pagina' },
+      el('div', { class: 'barra', style: 'margin-bottom: 16px' }, tastoIndietro(), el('button', { class: 'primario', onclick: invia }, 'Sigilla e invia')),
+      cornice),
+    el('div', { class: 'strumenti' }, pannello, schede));
+  apriScheda('Testo'); ridisegna(); cresci();
   document.fonts.ready.then(cresci);
 }
 
 // ---------- leggere ----------
 function ceralacca(ids) {
   entra();
-  mostra('busta', el('div', { class: 'barra' }, el('button', { onclick: indietro }, '← Indietro')),
-    el('div', { class: 'centro' },
+  mostra('busta',
+    el('div', { class: 'pagina', style: 'flex: none' }, tastoIndietro()),
+    el('div', { class: 'arrivo' }, el('button', { class: 'busta', 'aria-label': 'Apri la lettera', onclick: () => leggi(ids[0], true) }, el('span', { class: 'cera' }, '♥'))),
+    el('div', { class: 'foglietto basso' },
       el('h1', {}, `Da ${stato.altro}, per te`),
-      el('button', { class: 'busta grande', 'aria-label': 'Apri la lettera', onclick: () => leggi(ids[0], true) }, el('span', { class: 'cera' }, '♥')),
-      el('p', { class: 'nota' }, 'Tocca la ceralacca per aprire'),
-      ids.length > 1 ? el('p', { class: 'nota' }, `Ce n'è più di una: le altre ti aspettano nella pagina iniziale.`) : null));
+      el('p', { class: 'nota' }, ids.length > 1 ? "Ce n'è più di una: le altre ti aspettano nella pagina iniziale." : 'Il portachiavi ha sciolto il sigillo.'),
+      el('button', { class: 'primario largo', onclick: () => leggi(ids[0], true) }, 'Apri la lettera')));
 }
 async function leggi(id, anima = false) {
   entra();
@@ -279,19 +341,24 @@ async function leggi(id, anima = false) {
   const { cornice, svg } = creaFoglio(l, testo);
   let turno = 0;
 
-  const azione = el('button', { onclick: () => (azione.dataset.s ? completa() : scrivi()) });
-  mostra('leggi', el('div', { class: 'barra' }, el('button', { onclick: indietro }, '← Indietro'), azione), cornice,
-    el('p', { class: 'nota centro' }, `${l.mia ? 'Scritta da te' : 'Da ' + stato.altro}, ${quando(l.data)}`));
+  const azione = el('button', { class: 'tondo', onclick: () => (azione.dataset.s ? completa() : scrivi()) });
+  const imposta = (icona, testo) => { azione.replaceChildren(ico(icona)); azione.setAttribute('aria-label', testo); azione.title = testo; };
+  mostra('leggi',
+    el('div', { class: 'pagina' }, el('div', { class: 'barra', style: 'margin-bottom: 16px' }, tastoIndietro(), azione), cornice),
+    el('div', { class: 'foglietto basso' },
+      el('h2', {}, l.mia ? `Per ${stato.altro}` : `Da ${stato.altro}`),
+      el('p', { class: 'nota' }, quando(l.data)),
+      l.mia ? null : el('button', { class: 'primario largo', onclick: () => { if (history.state?.dentro) history.replaceState(null, '', '/'); componi(); } }, 'Rispondi')));
   fermaAnimazione = () => { turno++; };
 
   function completa() {
     turno++; scritto.textContent = l.testo; futuro.textContent = ''; cur.hidden = true;
     svg.replaceChildren(...l.segni.map(disegnaSegno));
-    delete azione.dataset.s; azione.textContent = 'Rivedi scrivere';
+    delete azione.dataset.s; imposta('rivedi', 'Rivedi mentre si scrive');
   }
   async function scrivi() {
     const mio = ++turno; const vivo = () => mio === turno;
-    azione.dataset.s = 1; azione.textContent = 'Mostra tutta';
+    azione.dataset.s = 1; imposta('salta', 'Mostra tutta');
     svg.replaceChildren(); cur.hidden = false; scritto.textContent = ''; futuro.textContent = l.testo;
     await document.fonts.ready; await aspetta(500);
     const lettere = [...new Intl.Segmenter('it').segment(l.testo)].map((s) => s.segment);
