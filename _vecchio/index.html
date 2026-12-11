@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <style>
+      body {
+        color: #8f3451;
+        font-family: Georgia, Serif;
+      }
+    </style>
+  </head>
+ <body>
+  <p>28/09/2026</p>
+  <p id="letter"></p>
+  <script>
+    const paragrafo = document.getElementById('letter');
+    const parole = 'Dear Leo,';
+    let i = 0;
+
+    function SingleLetter() {
+      if (i < parole.length) {
+        i = i + 1;
+        paragrafo.textContent = parole.slice(0, i);
+        typing();
+      }
+    }
+
+    function typing() {
+      setTimeout(SingleLetter, 60);
+    }
+
+    typing();
+  </script>
+</body>
+</html>

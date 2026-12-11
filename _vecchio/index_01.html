@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+         <style>
+                :root {
+            --colore-cursore: black;
+        }
+
+        body.tema-antico{
+            --colore-cursore: #8f3451;
+            color: var(--colore-cursore);
+            font-family: "Courier New", monospace;
+        }    
+        body.tema-fiori{
+            --colore-cursore: #bf36d1;
+            color: var(--colore-cursore);
+            font-family: "Bradley Hand", cursive;
+        }    
+      body.tema-bigliettino {
+        --colore-cursore: #6999ff;
+        color: var(--colore-cursore);
+        font-family: "Brush Script MT", cursive;
+      }
+
+      @keyframes lampeggio {
+        0% { opacity: 1; }
+        50% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+
+      .cursore {
+        animation: lampeggio 0.7s infinite;
+      }
+    #apri {
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+        background-color: var(--colore-cursore);
+        color: rgb(57, 50, 50);
+        border: none;
+        border-radius: 5px;
+      }
+
+      #apri:hover {
+        background-color: darken(var(--colore-cursore), 10%);
+      }
+    #fine {
+        padding: 100px 200px;
+        font-size: 16px;
+        cursor: pointer;
+        background-color: var(--colore-cursore);
+        color: rgb(55, 50, 57);
+        border: none;
+        border-radius: 5px;
+    }
+      #fine:hover {
+        background-color: darken(var(--colore-cursore), 10%);
+      }
+    </style>
+    </head>
+   
+    <body class="tema-antico">
+        <button id="apri">Apri la lettera</button>
+        <p>28/09/2026 </p>
+        <span id="letter"></span><span id="cursore" class="cursore">|</span>
+        </p>
+        <p id="finale"></p>
+        <button id="fine"></button>
+        <script>
+            //fine pulsante
+            const bottoneFine = document.getElementById("fine");
+            bottoneFine.style.display = "none";
+            //tempi scrittura
+            const virgola = 300;
+            const punto = 500;
+            //audio
+            const tic = new Audio ("tic.mp3");
+            const copia = tic.cloneNode();
+            tic.preservesPitch = false;
+            copia.preservesPitch = false;
+            //pulsante apri
+            const pulsante = document.getElementById('apri');
+            pulsante.addEventListener('click', iniziaScrittura);
+            function iniziaScrittura() {
+                typing();
+                pulsante.style.display = 'none';
+
+            }
+            const rigaFinale = document.getElementById('finale'); 
+
+            const paragrafo = document.getElementById('letter');
+            const parole = 'Dear Leo, I miss you. I can\'t wait to see you again!';
+            let i = 0;
+            let pausa = 60;
+            let carattere;
+
+            function sleep(ms){
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+           async function typing(){
+                while (i < parole.length){
+                    i = i + 1;
+                    paragrafo.textContent = parole.slice(0, i);
+                    carattere = parole[i - 1];
+                    if (carattere === ',') {
+                        pausa = virgola;
+                    } else if (
+                        carattere === '.' ||
+                        carattere === '!' ||
+                        carattere === '?' ||
+                        carattere === ';' ||
+                        carattere === ':' ||
+                        carattere === '-'
+                        ) {
+                        pausa = punto;
+                        }
+                    else {
+                        let n = 0.9 + Math.random(1.1-0.9)*0.2;
+                        let nspeed = 60 + Math.random(120-60)*30
+                        tic.currentTime = 0;
+                        tic.volume = nspeed /600;
+                        tic.playbackRate = n;
+                        tic.play();
+                        copia.volume = nspeed /600
+                        copia.playbackRate = n;
+                        copia.play();
+                        pausa = nspeed;
+                    }
+                    await sleep(pausa);
+                }
+                rigaFinale.textContent = 'Love u!'
+                bottoneFine.style.display ="block";
+                 
+               // pulsante.addEventListener('click', );
+           
+            }
+          
+        </script>
+    </body>
+</html>
